@@ -6,27 +6,22 @@
   <title>Elite Gym Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    /* Dark Mode & Layout */
     body { font-family: -apple-system, sans-serif; background-color: #121212; color: #e0e0e0; margin: 0; padding: 15px; padding-bottom: 80px; }
     h1, h2, h3 { text-align: center; color: #4facfe; margin-top: 0; }
     .hidden { display: none !important; }
     .container { max-width: 600px; margin: 0 auto; }
     
-    /* Buttons & Inputs */
     input[type="password"], input[type="text"], textarea { width: 100%; padding: 15px; font-size: 16px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; margin-bottom: 12px; box-sizing: border-box; font-family: inherit;}
     .btn { background: #4facfe; color: #121212; border: none; padding: 16px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; margin-bottom: 12px; transition: 0.2s; }
     .btn:active { transform: scale(0.98); }
     .btn-red { background: #ef5350; color: white; }
     .btn-outline { background: transparent; border: 2px solid #4facfe; color: #4facfe; }
     
-    /* Day Menu */
     .day-btn { background: #1e1e1e; color: white; border: 1px solid #333; margin-bottom: 12px; text-align: left; padding: 20px; display: flex; justify-content: space-between; font-size: 18px; border-radius: 10px; font-weight: bold;}
     
-    /* Interactive Workout Card */
     .workout-box { background: #1e1e1e; padding: 18px; border-radius: 12px; margin-bottom: 16px; border-left: 5px solid #4facfe; position: relative; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
     .workout-title { font-size: 20px; font-weight: bold; margin: 0 0 10px 0; color: #fff; padding-right: 30px; }
     
-    /* Metadata Tags */
     .meta-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .tag { background: #2a2a2a; padding: 5px 10px; border-radius: 6px; font-size: 13px; font-weight: bold; color: #4facfe; }
     .tag-target { color: #ffb74d; }
@@ -35,17 +30,14 @@
     
     .workout-desc { font-size: 15px; color: #aaa; margin: 0; line-height: 1.5; white-space: pre-wrap; }
     
-    /* Completion State */
     .completed { border-left: 5px solid #4caf50; background: #162217; opacity: 0.8; }
     .completed .workout-title { text-decoration: line-through; color: #888; }
     .completed .tag { background: #1e2e1f; color: #666; }
     
     .delete-btn { position: absolute; top: 15px; right: 15px; background: transparent; border: none; font-size: 20px; padding: 5px; color: #ef5350; cursor: pointer; }
     
-    /* Add Form */
     .add-form { background: #1a1a1a; padding: 20px; border-radius: 12px; margin-top: 40px; border: 1px dashed #4facfe; }
 
-    /* Modal for Alternatives */
     #modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; }
     .modal-box { background: #1e1e1e; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px; border: 1px solid #4facfe; }
   </style>
@@ -104,28 +96,21 @@
       
       <button class="btn" style="background: #4caf50; color: white;" onclick="completeFromModal()">✅ Mark Original Completed</button>
       
-      <div id="alt-buttons-container" style="margin-top: 20px; border-top: 1px solid #333; padding-top: 20px;">
-        <!-- Alt buttons injected here -->
-      </div>
+      <div id="alt-buttons-container" style="margin-top: 20px; border-top: 1px solid #333; padding-top: 20px;"></div>
       
       <button class="btn btn-outline" style="margin-top: 15px;" onclick="closeModal()">Cancel</button>
     </div>
   </div>
 
   <script>
-    // ---------------------------------------------------------
-    // 1. SUPABASE CONNECTION (KEYS AUTO-FILLED!)
-    // ---------------------------------------------------------
+    // FIX: Changed "supabase" to "db" to stop the variable crash!
     const supabaseUrl = 'https://qvochklxvibqjmmlndvu.supabase.co';
     const supabaseKey = 'sb_publishable_rqijI01_s72XNRjsp7_VqA_Ztkce9zl';
-    const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+    const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
     let currentActiveDay = "";
     let activeWorkoutId = null;
 
-    // ---------------------------------------------------------
-    // 2. APP LOGIC
-    // ---------------------------------------------------------
     function checkPassword() {
       if (document.getElementById('pwd').value === "gym2026") {
         document.getElementById('password-screen').classList.add('hidden');
@@ -142,7 +127,7 @@
       const listContainer = document.getElementById('workout-list');
       listContainer.innerHTML = "<p style='text-align:center;'>Syncing from cloud... ⏳</p>";
 
-      const { data, error } = await supabase.from('workouts').select('*').eq('day', day).order('id');
+      const { data, error } = await db.from('workouts').select('*').eq('day', day).order('id');
 
       if (error) { listContainer.innerHTML = "Error loading data."; return; }
       if (data.length === 0) { listContainer.innerHTML = "<p style='text-align:center; color:#aaa;'>No workouts yet.</p>"; return; }
@@ -151,8 +136,6 @@
       data.forEach(w => {
         const completedClass = w.is_completed ? 'completed' : '';
         const altTag = w.alternatives ? `<span class="tag tag-alt">🔄 Alts Available</span>` : '';
-        
-        // Escape quotes to prevent HTML breaking
         const safeAlts = w.alternatives ? w.alternatives.replace(/'/g, "\\'") : '';
         
         listContainer.innerHTML += `
@@ -171,17 +154,12 @@
       });
     }
 
-    // ---------------------------------------------------------
-    // 3. THE ALTERNATIVE WORKOUT LOGIC
-    // ---------------------------------------------------------
     function handleWorkoutTap(id, isCompleted, altsString) {
-      // If already completed, just uncheck it directly
       if (isCompleted) {
         toggleCheck(id, false);
         return;
       }
 
-      // If it's NOT completed AND it has alternatives, show the popup!
       if (altsString && altsString.trim() !== "") {
         activeWorkoutId = id;
         document.getElementById('modal-overlay').classList.remove('hidden');
@@ -189,14 +167,12 @@
         const altContainer = document.getElementById('alt-buttons-container');
         altContainer.innerHTML = "<p style='color:#aaa; font-size:14px; margin-top:0;'>Or swap to an alternative:</p>";
         
-        // Split alternatives by comma and make a button for each
         const altsArray = altsString.split(',');
         altsArray.forEach(alt => {
           const cleanAlt = alt.trim();
           altContainer.innerHTML += `<button class="btn" style="background: #4a148c; color: white;" onclick="swapWorkout('${cleanAlt}')">🔄 Swap to: ${cleanAlt}</button>`;
         });
       } else {
-        // No alternatives? Just check it off.
         toggleCheck(id, true);
       }
     }
@@ -212,23 +188,18 @@
     }
 
     async function swapWorkout(newTitle) {
-      // 1. Update the database title to the new alternative
-      // 2. Keep it unchecked so you can see it and check it off
-      await supabase.from('workouts').update({ title: newTitle }).eq('id', activeWorkoutId);
+      await db.from('workouts').update({ title: newTitle }).eq('id', activeWorkoutId);
       closeModal();
-      loadDay(currentActiveDay); // Refresh screen to show new workout
+      loadDay(currentActiveDay);
     }
 
     async function toggleCheck(id, newStatus) {
       const box = document.getElementById(`box-${id}`);
       newStatus ? box.classList.add('completed') : box.classList.remove('completed');
-      await supabase.from('workouts').update({ is_completed: newStatus }).eq('id', id);
-      if(!newStatus) loadDay(currentActiveDay); // Refresh if unchecking to fix tap logic
+      await db.from('workouts').update({ is_completed: newStatus }).eq('id', id);
+      if(!newStatus) loadDay(currentActiveDay); 
     }
 
-    // ---------------------------------------------------------
-    // 4. CRUD OPERATIONS
-    // ---------------------------------------------------------
     async function addWorkout() {
       const title = document.getElementById('new-title').value;
       if(!title) { alert("Enter a title."); return; }
@@ -244,21 +215,21 @@
         is_completed: false
       };
 
-      await supabase.from('workouts').insert([newExercise]);
-      loadDay(currentActiveDay); // Reloads the UI
+      await db.from('workouts').insert([newExercise]);
+      loadDay(currentActiveDay);
     }
 
     async function deleteWorkout(event, id) {
       event.stopPropagation();
       if(confirm("Delete this exercise?")) {
-        await supabase.from('workouts').delete().eq('id', id);
+        await db.from('workouts').delete().eq('id', id);
         loadDay(currentActiveDay);
       }
     }
 
     async function resetWeek() {
       if(confirm("Reset all workouts for the week?")) {
-        await supabase.from('workouts').update({ is_completed: false }).neq('id', 0);
+        await db.from('workouts').update({ is_completed: false }).neq('id', 0);
         alert("All workouts reset!");
       }
     }
@@ -268,49 +239,41 @@
       document.getElementById('main-menu').classList.remove('hidden');
     }
 
-    // ---------------------------------------------------------
-    // 5. SEED DATABASE WITH ALTERNATIVES
-    // ---------------------------------------------------------
     async function injectInitialData() {
       if(!confirm("Inject the 5-day routine? Only do this ONCE.")) return;
       
       const routineData = [
-        // MONDAY
         {day: 'Monday', title: '1. Flat Barbell Bench Press', instructions: 'Lay flat on bench, lower bar to mid-chest, push up.', target: 'Overall Chest', sets: '4 x 8–10', rest: '2 mins', alternatives: 'Dumbbell Bench Press, Smith Machine Press'},
         {day: 'Monday', title: '2. Incline Dumbbell Press', instructions: 'Sit on incline bench, push dumbbells straight up.', target: 'Upper Chest', sets: '4 x 10', rest: '90 secs', alternatives: 'Incline Machine Press'},
         {day: 'Monday', title: '3. Dumbbell Flyes', instructions: 'Open arms wide like hugging a tree.', target: 'Outer Chest', sets: '3 x 12', rest: '90 secs', alternatives: 'Cable Crossovers, Pec Deck Machine'},
         {day: 'Monday', title: '4. Underhand Lat Pulldown', instructions: 'Pull bar down to upper chest.', target: 'Upper Back', sets: '4 x 10', rest: '90 secs', alternatives: 'Pull-Ups, Assisted Pull-Ups'},
         {day: 'Monday', title: '5. Chest-Supported Row', instructions: 'Pull handles back toward ribs.', target: 'Mid-Back', sets: '3 x 12', rest: '90 secs', alternatives: 'Seated Cable Row'},
         
-        // TUESDAY
         {day: 'Tuesday', title: '1. Leg Press', instructions: 'Push sled up, slowly bend knees.', target: 'Quads', sets: '4 x 10–12', rest: '2 mins', alternatives: 'Barbell Squats, Hack Squat'},
         {day: 'Tuesday', title: '2. Seated Leg Extensions', instructions: 'Kick feet forward to straighten legs.', target: 'Quads', sets: '3 x 12', rest: '90 secs', alternatives: 'Bulgarian Split Squats'},
         {day: 'Tuesday', title: '3. Seated Dumbbell Shoulder Press', instructions: 'Push dumbbells straight up.', target: 'Shoulders', sets: '4 x 10', rest: '90 secs', alternatives: 'Overhead Barbell Press, Machine Shoulder Press'},
         {day: 'Tuesday', title: '4. Dumbbell Side Raises', instructions: 'Raise dumbbells out to the sides.', target: 'Outer Shoulders', sets: '4 x 12', rest: '60 secs', alternatives: 'Cable Lateral Raises'},
 
-        // WEDNESDAY
         {day: 'Wednesday', title: '1. Standing Barbell Curl', instructions: 'Curl bar up to chin.', target: 'Overall Bicep', sets: '4 x 10', rest: '90 secs', alternatives: 'EZ-Bar Curls, Cable Curls'},
         {day: 'Wednesday', title: '2. Lying Tricep Extensions', instructions: 'Lower bar down to forehead, push back up.', target: 'Main Tricep', sets: '4 x 10', rest: '90 secs', alternatives: 'Skullcrushers with Dumbbells'},
         {day: 'Wednesday', title: '3. Seated Incline Curl', instructions: 'Sit on incline, curl dumbbells up.', target: 'Bicep (Peak)', sets: '3 x 12', rest: '90 secs', alternatives: 'Preacher Curls'},
         {day: 'Wednesday', title: '4. Tricep Rope Pushdowns', instructions: 'Push rope down, pull ends apart.', target: 'Outer Tricep', sets: '4 x 12', rest: '60 secs', alternatives: 'Straight Bar Pushdowns'},
         {day: 'Wednesday', title: '5. Concentration Curls', instructions: 'Arm against thigh, curl dumbbell.', target: 'Inner Bicep', sets: '3 x 12', rest: '60 secs', alternatives: 'Machine Preacher Curls'},
 
-        // THURSDAY
         {day: 'Thursday', title: '1. Incline Barbell Bench Press', instructions: 'Lower bar to top of chest.', target: 'Upper Chest', sets: '4 x 10', rest: '2 mins', alternatives: 'Incline Dumbbell Press'},
         {day: 'Thursday', title: '2. Cable Crossovers', instructions: 'Pull hands together in front of stomach.', target: 'Inner Chest', sets: '4 x 12', rest: '90 secs', alternatives: 'Pec Deck Machine'},
         {day: 'Thursday', title: '3. Close-Grip Bench Press', instructions: 'Hands close, push bar up.', target: 'Chest & Triceps', sets: '3 x 10', rest: '90 secs', alternatives: 'Tricep Dips'},
         {day: 'Thursday', title: '4. Incline Dumbbell Row', instructions: 'Pull dumbbells up to hips.', target: 'Upper Back', sets: '4 x 10', rest: '90 secs', alternatives: 'Bent Over Barbell Row'},
 
-        // FRIDAY
         {day: 'Friday', title: '1. Seated Hammer Curls', instructions: 'Curl weights with palms facing in.', target: 'Outer Bicep', sets: '4 x 10', rest: '90 secs', alternatives: 'Rope Cable Curls'},
         {day: 'Friday', title: '2. Overhead Dumbbell Tricep Extension', instructions: 'Lower dumbbell behind head, push up.', target: 'Long Tricep', sets: '4 x 10', rest: '90 secs', alternatives: 'Overhead Cable Extensions'},
         {day: 'Friday', title: '3. Machine Bicep Curl', instructions: 'Pull handles toward face.', target: 'Bicep Burnout', sets: '3 x 15', rest: '60 secs', alternatives: 'Dumbbell Spider Curls'},
         {day: 'Friday', title: '4. Lying Leg Curls', instructions: 'Kick heels up toward butt.', target: 'Hamstrings', sets: '4 x 12', rest: '90 secs', alternatives: 'Seated Leg Curls, Romanian Deadlifts'}
       ];
 
-      const { error } = await supabase.from('workouts').insert(routineData);
+      const { error } = await db.from('workouts').insert(routineData);
       if(error) alert("Error injecting data: " + error.message);
-      else alert("Success! Your routine is loaded. You can now delete this button from the code if you want.");
+      else alert("Success! Your routine is loaded.");
     }
   </script>
 </body>
