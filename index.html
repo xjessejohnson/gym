@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Elite Gym Tracker</title>
+  <title>Under Construction</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: -apple-system, sans-serif; background-color: #121212; color: #e0e0e0; margin: 0; padding: 15px; padding-bottom: 80px; }
@@ -11,7 +11,20 @@
     .hidden { display: none !important; }
     .container { max-width: 600px; margin: 0 auto; }
     
-    input[type="password"], input[type="text"], textarea { width: 100%; padding: 15px; font-size: 16px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; margin-bottom: 12px; box-sizing: border-box; font-family: inherit;}
+    /* Coming Soon Cover Screen */
+    #coming-soon-screen { 
+      height: 90vh; 
+      display: flex; 
+      flex-direction: column; 
+      justify-content: center; 
+      align-items: center; 
+      text-align: center; 
+    }
+    #coming-soon-screen h1 { font-size: 32px; color: #555; }
+    #coming-soon-screen p { color: #333; font-size: 16px; margin-top: 10px; }
+
+    /* Inputs & Buttons */
+    input[type="text"], textarea { width: 100%; padding: 15px; font-size: 16px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: white; margin-bottom: 12px; box-sizing: border-box; font-family: inherit;}
     .btn { background: #4facfe; color: #121212; border: none; padding: 16px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; margin-bottom: 12px; transition: 0.2s; }
     .btn:active { transform: scale(0.98); }
     .btn-red { background: #ef5350; color: white; }
@@ -44,14 +57,13 @@
 </head>
 <body>
 
-  <!-- PASSWORD GATE -->
-  <div id="password-screen" class="container" style="height: 80vh; display: flex; flex-direction: column; justify-content: center;">
-    <h2>🔒 Secure Access</h2>
-    <input type="password" id="pwd" placeholder="Enter PIN..." style="text-align: center;">
-    <button class="btn" onclick="checkPassword()">Unlock Routine</button>
+  <!-- STEALTH COVER SCREEN -->
+  <div id="coming-soon-screen" class="container">
+    <h1>🚧 Site Under Construction</h1>
+    <p>Please check back later.</p>
   </div>
 
-  <!-- MAIN MENU -->
+  <!-- MAIN MENU (HIDDEN BY DEFAULT) -->
   <div id="main-menu" class="container hidden">
     <h1>🗓️ Training Split</h1>
     <button class="day-btn" onclick="loadDay('Monday')">Monday: Chest & Back <span>👉</span></button>
@@ -66,7 +78,7 @@
     </div>
   </div>
 
-  <!-- WORKOUT VIEW -->
+  <!-- WORKOUT VIEW (HIDDEN BY DEFAULT) -->
   <div id="workout-view" class="container hidden">
     <button class="btn" style="background: #333; color: white; width: auto; padding: 10px 20px; margin-bottom: 20px;" onclick="goBack()">⬅ Back</button>
     <h2 id="current-day-title">Day</h2>
@@ -103,7 +115,6 @@
   </div>
 
   <script>
-    // FIX: Changed "supabase" to "db" to stop the variable crash!
     const supabaseUrl = 'https://qvochklxvibqjmmlndvu.supabase.co';
     const supabaseKey = 'sb_publishable_rqijI01_s72XNRjsp7_VqA_Ztkce9zl';
     const db = window.supabase.createClient(supabaseUrl, supabaseKey);
@@ -111,13 +122,66 @@
     let currentActiveDay = "";
     let activeWorkoutId = null;
 
-    function checkPassword() {
-      if (document.getElementById('pwd').value === "gym2026") {
-        document.getElementById('password-screen').classList.add('hidden');
-        document.getElementById('main-menu').classList.remove('hidden');
-      } else { alert("Incorrect PIN."); }
+    // ---------------------------------------------------------
+    // 🤫 STEALTH LOGIN LISTENER
+    // ---------------------------------------------------------
+    const secretCode = "gym2026";
+    let inputBuffer = "";
+
+    // Check if we are already unlocked in this session
+    if (sessionStorage.getItem("app_unlocked") === "true") {
+      unlockApp();
     }
 
+    // Listens silently to keypresses on the page
+    window.addEventListener("keydown", (e) => {
+      // Ignore functional keys
+      if (e.key.length !== 1) return;
+      
+      inputBuffer += e.key.toLowerCase();
+      // Keep only the last characters matching the length of our code
+      if (inputBuffer.length > secretCode.length) {
+        inputBuffer = inputBuffer.substring(inputBuffer.length - secretCode.length);
+      }
+      
+      // If secret code is typed, unlock!
+      if (inputBuffer === secretCode) {
+        sessionStorage.setItem("app_unlocked", "true");
+        unlockApp();
+      }
+    });
+
+    // Also support mobile screen taps (Tap screen 5 times quickly to force open)
+    let tapCount = 0;
+    let lastTap = 0;
+    window.addEventListener("touchstart", () => {
+      const now = Date.now();
+      if (now - lastTap < 400) {
+        tapCount++;
+      } else {
+        tapCount = 1;
+      }
+      lastTap = now;
+
+      // On mobile, if you tap 7 times quickly, it will prompt you for the code
+      if (tapCount === 7) {
+        const pin = prompt("Admin Bypass:");
+        if (pin === "gym2026") {
+          sessionStorage.setItem("app_unlocked", "true");
+          unlockApp();
+        }
+        tapCount = 0;
+      }
+    });
+
+    function unlockApp() {
+      document.getElementById('coming-soon-screen').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // DATABASE & APP FUNCTIONS
+    // ---------------------------------------------------------
     async function loadDay(day) {
       currentActiveDay = day;
       document.getElementById('main-menu').classList.add('hidden');
